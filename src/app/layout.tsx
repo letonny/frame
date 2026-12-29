@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./vision.css";
 
 export const metadata: Metadata = {
   title: "Frame — Composition assistant",
-  description: "Explore photo composition, visual balance, and framing privately in your browser.",
+  description: "Explore photo composition with on-device guides and optional AI feedback.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

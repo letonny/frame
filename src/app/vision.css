@@ -1,0 +1,48 @@
+.preview { display: block; scroll-margin-top: 16px; background: #808080 }
+.preview img { width: 100%; max-height: none }
+.overlay svg { position: absolute; inset: 0 }
+.annotation { position: absolute; --ink: #90eaff }
+.overlay .annotation { stroke: var(--ink); stroke-opacity: 1; stroke-width: 3 }
+.region, .crop { outline: 2px solid var(--ink); outline-offset: -2px }
+.region { background: #90eaff22; box-shadow: 0 0 0 1px #0009 }
+.crop { box-shadow: 0 0 0 100vmax #030603b8 }
+
+.analysis-panel, .image-panel { min-width: 0; --gutter: 24px }
+.vision, .suggestions {
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.vision { margin: 0 var(--gutter); padding-bottom: 18px; border-bottom: 1px solid var(--line) }
+.vision h3, .suggestions h3, .local-heading { font-size: 15px; margin: 0; color: var(--fg) }
+.local-heading { margin: 20px var(--gutter) 12px }
+.vision strong, .vision dt, .vision label { color: var(--fg) }
+.vision p, .suggestions p { margin: 8px 0 }
+.vision label { display: flex; gap: 9px; margin: 14px 0; cursor: pointer }
+.vision input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none }
+.primary {
+  border: none;
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  color: #191c19;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.primary:disabled { cursor: not-allowed; opacity: .55 }
+.vision [role=alert] { color: #ffb7a8 }
+.vision summary, .vision a { color: var(--accent); cursor: pointer }
+.vision details { margin: 12px 0 }
+.vision dd { margin: 2px 0 12px }
+.vision small { display: block }
+.suggestions { padding: 16px var(--gutter); border-top: 1px solid var(--line) }
+.suggestions strong { color: #90eaff; margin-right: 5px }
+.suggestions .guide-set { margin: 0 0 14px }
+.suggestions button[aria-pressed=true] { background: #153335; border-color: #45818d; color: #90eaff }
+.suggestions .compare { margin-left: auto; color: var(--fg) }
+@media (max-width: 800px) {
+  .analysis-panel, .image-panel { --gutter: 18px }
+  .guide-set button { min-height: 38px }
+  .quiet { min-height: 36px }
+}
