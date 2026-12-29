@@ -1,6 +1,6 @@
 # Frame
 
-Frame is a single-photo composition assistant built with Next.js, React and TypeScript. Local feedback works without a model or an API key. Milestone 2 adds optional, subject-aware feedback from a vision model.
+Frame is a single-photo composition assistant built with Next.js, React and TypeScript. Milestone 3 adds an interactive composition studio. Local feedback, editing and export work without a model or API key. A vision model can optionally suggest crops and explain them.
 
 ## Run locally
 
@@ -11,7 +11,20 @@ npm ci
 npm run dev
 ```
 
-Open [Frame](http://localhost:3000). Drop or choose a JPEG, PNG or WebP up to 20 MB and 60 megapixels. Switch between thirds, center and diagonal guides, or hide the guides. The detail marker and left/right meter estimate where contrast is concentrated.
+Open [Frame](http://localhost:3000). Drop or choose a JPEG, PNG or WebP up to 20 MB and 60 megapixels. Switch between thirds, center, diagonal and golden-ratio guides, or hide the guides. The detail marker and left/right meter estimate where contrast is concentrated.
+
+## Composition studio
+
+Select **Open studio** beside the photo. The editor starts with the selected AI crop or the first available crop. If the review has no crop, you start with the full frame. Lines and highlighted regions remain review annotations. You can also choose **Edit this crop** directly from a crop suggestion.
+
+- **Edit crop** shows an adjustable boundary and a clean result. Drag inside the rectangle to move it, or drag any corner to resize. Tab to a handle and use the arrow keys for small adjustments. Hold Shift for larger steps.
+- **Compare original** places the untouched original beside the current composition. Choose **Edit crop** to return to the handles. On phones, the editing view stacks the images to give the controls more room.
+- **Aspect** offers Free, Original, 1:1, 4:5, 3:2, 9:16 and 16:9. Original locks the oriented photo's proportions. Free unlocks the corners. Guides follow the crop and stay out of the exported image.
+- **Rotate** turns the image and selection together in 90° steps. A non-square numeric preset unlocks after a quarter turn. **Straighten** adjusts the horizon by up to 15° in either direction. Use the center guide as a level. Click the angle value to return to zero.
+- When AI crops are available, choose one below the controls to restore its exact boundaries and read the rationale. After you adjust it, the explanation describes the starting suggestion. **Undo** steps back through up to 50 changes, including **Reset**, which restores the original frame.
+- **Export PNG** downloads a separate `-frame.png` file. The Canvas API renders from the original decoded photo, independent of the smaller previews and AI upload. Straightening trims just enough to avoid empty corners and reduces output dimensions accordingly. The displayed dimensions reflect the export. PNG preserves transparency and avoids another lossy compression pass. Source metadata is omitted and browser canvas limits apply to large images.
+
+Returning to the review keeps your edits in memory. Replacing or removing the photo, refreshing, or closing the page clears them. The studio never uploads edits or modifies the source file.
 
 ## Enable AI review
 
@@ -50,4 +63,6 @@ npm run typecheck
 npm run build
 ```
 
-The tests use synthetic images and a mocked provider. They require no credentials or external photo transfers. For a manual check, compare the same suggestion at narrow and wide widths, switch off the guide and detail marker, and replace the photo. Confirm that annotations clear and no new review is sent automatically.
+The tests use synthetic images and a mocked provider. They cover local analysis, consent, response validation, normalized crop geometry, aspect locks, rotation and straightening. They require no credentials or external photo transfers.
+
+For a manual check, try an off-center crop on both portrait and landscape images. Compare the same selection at narrow and wide widths. Drag a corner, straighten, undo, then export and check the PNG dimensions against the preview. Replace the photo and confirm that annotations and editing history clear and no review is sent automatically.

@@ -3,15 +3,17 @@
 import { useRef, useState, useEffect } from "react";
 import { analyzeComposition, compositionAdvice, type CompositionResult } from "@/lib/composition";
 import { Annotation, Suggestions, useVision, VisionPanel } from "./vision";
+import { Grid, GuidePicker, type Guide } from "./guides";
+import { Studio, type StudioActions } from "./studio";
 
-type Guide = "Thirds" | "Center" | "Diagonals" | "None";
-type Photo = { url: string; name: string; width: number; height: number; analysis: CompositionResult };
+type Photo = { url: string; name: string; image: HTMLImageElement; width: number; height: number; analysis: CompositionResult };
 const accepted = new Set(["image/jpeg", "image/png", "image/webp"]);
 const percent = (n: number) => Math.round(n * 100) + "%";
 
 export default function Workspace({ provider }: { provider: string | null }) {
   const vision = useVision(provider);
   const preview = useRef<HTMLImageElement>(null);
+  const studio = useRef<StudioActions>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [guide, setGuide] = useState<Guide>("Thirds");
   const [showDetail, setShowDetail] = useState(true);
@@ -55,7 +57,7 @@ export default function Workspace({ provider }: { provider: string | null }) {
       vision.reset();
       if (activeURL.current) URL.revokeObjectURL(activeURL.current);
       activeURL.current = url;
-      setPhoto({url, name: file.name, width: image.naturalWidth, height: image.naturalHeight, analysis});
+      setPhoto({url, image, name: file.name, width: image.naturalWidth, height: image.naturalHeight, analysis});
       setGuide("Thirds");
       setShowDetail(true);
     } catch {
@@ -85,13 +87,16 @@ export default function Workspace({ provider }: { provider: string | null }) {
       </header>
       <section className="intro">
         <h1>Composition assistant</h1>
-        <p>Explore the balance, focal areas and framing of your photo before your next shot.</p>
+        <p>Explore visual balance, refine your crop and compare the result with your original.</p>
       </section>
       <div className="workspace">
         <section className="image-panel" aria-label="Photo and composition guides">
           <div className="panel-top">
             <div><h2>Composition</h2><p>{photo ? photo.width + " × " + photo.height + " px" : "Upload a photo to get started"}</p></div>
-            {photo && <button className="quiet" onClick={() => input.current?.click()}>Replace photo</button>}
+            {photo && <div className="photo-actions">
+              <button className="quiet" onClick={() => input.current?.click()}>Replace photo</button>
+              <Studio key={photo.url} ref={studio} photo={photo} review={vision.review} selected={tip} />
+            </div>}
           </div>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="visually-hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; void loadFile(f); }} aria-label="Upload photo" />
           {photo ? <>
@@ -100,20 +105,16 @@ export default function Workspace({ provider }: { provider: string | null }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img ref={preview} src={photo.url} alt="Your uploaded photograph" />
               <div className="overlay" aria-hidden="true">
-                {guide === "Thirds" && <div className="thirds"><i/><i/><i/><i/></div>}
-                {guide === "Center" && <div className="center"><i/><i/></div>}
-                {guide === "Diagonals" && <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0 L100 100 M100 0 L0 100" vectorEffect="non-scaling-stroke"/></svg>}
+                <Grid guide={guide} />
                 {showDetail && detail && <span className="focus" style={{left: detail.x * 100 + "%", top: detail.y * 100 + "%"}}/>}
                 {tip && vision.visible && <Annotation overlay={tip.overlay} />}
               </div>
             </div>
             <div className="controls">
-              <div className="guide-set" aria-label="Composition guide">
-                {(["Thirds","Center","Diagonals","None"] as Guide[]).map(g => <button key={g} aria-pressed={guide === g} onClick={() => setGuide(g)}>{g}</button>)}
-              </div>
+              <GuidePicker guide={guide} onChange={setGuide} />
               <label className="toggle"><input type="checkbox" checked={showDetail} onChange={e => setShowDetail(e.target.checked)} disabled={!detail} /> Detail center</label>
             </div>
-            <Suggestions vision={vision} />
+            <Suggestions vision={vision} onEdit={() => tip && studio.current?.apply(tip)} />
             <div className="file-row"><span title={photo.name}>{photo.name}</span><button className="quiet" onClick={clearPhoto}>Remove</button></div>
           </> : <button className={"upload " + (dragging ? "dragging" : "")} onClick={() => input.current?.click()} onDragOver={e => {e.preventDefault(); setDragging(true);}} onDragLeave={() => setDragging(false)} onDrop={e => {e.preventDefault();setDragging(false);void loadFile(e.dataTransfer.files[0]);}} disabled={loading}>
             <span className="upload-icon" aria-hidden="true">↑</span>

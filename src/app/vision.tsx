@@ -115,7 +115,7 @@ export function Annotation({ overlay }: { overlay: Overlay }) {
   }} />;
 }
 
-export function Suggestions({ vision }: { vision: Vision }) {
+export function Suggestions({ vision, onEdit }: { vision: Vision; onEdit: () => void }) {
   const { review, index, select, visible, show } = vision;
   if (!review) return null;
   const tip = review.suggestions[index];
@@ -131,6 +131,7 @@ export function Suggestions({ vision }: { vision: Vision }) {
       <h3>{tip.change}</h3>
       <p>{tip.why}</p>
       <p><strong>Try this</strong> {tip.how}</p>
+      {tip.overlay.kind === "crop" && <button className="edit-link" onClick={onEdit}>Edit this crop →</button>}
     </div>
   </section>;
 }
