@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { maxPhotoBytes, maxSide } from "../lib/guide";
 
 async function preparePhoto(image: HTMLImageElement) {
@@ -75,9 +75,10 @@ export function ConsentForm({ request, agreement, action, failure, disabled = fa
   disabled?: boolean; onSend: () => void; children: ReactNode;
 }) {
   const { consent, setConsent, status } = request;
+  const description = useId();
   return <>
-    <p>{children}</p>
-    <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> {agreement}</label>
+    <p id={description}>{children}</p>
+    <label><input type="checkbox" aria-describedby={description} checked={consent} onChange={e => setConsent(e.target.checked)} /> {agreement}</label>
     <button className="primary" disabled={!consent || disabled} onClick={onSend}>{action}</button>
     {status === "failed" && <p role="alert">{failure}</p>}
   </>;

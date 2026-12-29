@@ -6,8 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function ScoutPage() {
-  return <section className="intro">
-    <h1>Location scout</h1>
-    <p>Photograph your surroundings and find the shots already there, with ideas for position, framing and light.</p>
-  </section>;
+  return <h1 className="visually-hidden">Location scout</h1>;
 }

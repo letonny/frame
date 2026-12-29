@@ -13,6 +13,8 @@ npm run dev
 
 Open [Frame](http://localhost:3000). Drop or choose a JPEG, PNG or WebP up to 20 MB and 60 megapixels. Switch between thirds, center, diagonal and golden-ratio guides, or hide the guides. The detail marker and left/right meter estimate where contrast is concentrated.
 
+Each workspace includes an AI-generated sample. **Try sample** opens it locally. On supported phones, **Take photo** opens the camera. The help button explains privacy and keyboard controls. Select the inspector heading to collapse or expand feedback.
+
 ## Composition studio
 
 Select **Open studio** beside the photo. The editor starts with the selected AI crop or the first available crop. If the review has no crop, you start with the full frame. Lines and highlighted regions remain review annotations. You can also choose **Edit this crop** directly from a crop suggestion.
@@ -28,14 +30,14 @@ Returning to the review keeps your edits in memory. Replacing or removing the ph
 
 ## Location scout
 
-Open **Scout** in the header, or go to `/scout`. Scouting requires the AI setup below.
+Open **Scout** in the workspace navigation, or go to `/scout`. Scouting requires the AI setup below.
 
 1. Add a photo of your surroundings.
 2. Choose any of portrait, street, landscape and architecture. Leave them all off for a mix.
 3. Optionally enter your camera body and lens focal range in mm. Fill in one box for a prime.
 4. Give consent and select **Scout this location**.
 
-You get two to eight visible scene details and three to five distinct shot ideas. Each idea covers camera position, shooting angle, subject placement, framing and lighting, and names the scene details it builds on. Select a numbered area on the photo, or its button below, to read about it. **Shot ideas** and **Scene details** switch between the two sets of areas. **Hide areas** clears the photo.
+You get two to eight visible scene details and three to five distinct shot ideas. Each idea covers camera position, shooting angle, subject placement, framing and lighting, and names the scene details it builds on. Select a numbered area on the photo, or its button in **Location notes**, to read about it. **Shot ideas** and **Scene details** switch between the two sets of areas. **Hide areas** clears the photo.
 
 Labels show how far to trust each statement:
 
@@ -67,7 +69,7 @@ To use another provider, set all three values for that service. For example, a l
 
 **Explore composition** expands the model's observations about placement, thirds and symmetry, leading lines and natural framing, space and balance, distractions, depth, lighting, viewpoint and cropping. The model is prompted to explain uncertainty and offer creative alternatives. Its subject guesses, light estimates and annotations can be wrong.
 
-Select a numbered suggestion below the photo for the change, reasoning and shooting or editing steps. A cyan region highlights an area, a line traces a path, and a crop dims the area outside the proposed frame. Toggle the overlay to compare. The guides never edit the file. Coordinates run from 0 to 1 across the displayed photo, starting at the top left. The overlay and image share a container at every viewport size.
+Select a numbered suggestion in **Composition review** for the change, reasoning and shooting or editing steps. A cyan region highlights an area, a line traces a path, and a crop dims the area outside the proposed frame. Toggle the overlay to compare. The guides never edit the file. Coordinates run from 0 to 1 across the displayed photo, starting at the top left. The overlay and image share a container at every viewport size.
 
 ## Privacy and fallback
 

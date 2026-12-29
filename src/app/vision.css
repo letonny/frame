@@ -1,48 +1,65 @@
-.preview { display: block; scroll-margin-top: 16px; background: #808080 }
-.preview img { width: 100%; max-height: none }
-.overlay svg { position: absolute; inset: 0 }
-.annotation { position: absolute; --ink: #90eaff }
-.overlay .annotation { stroke: var(--ink); stroke-opacity: 1; stroke-width: 3 }
+.annotation { position: absolute; --ink: #b0e0e2 }
+.overlay .annotation { stroke: var(--ink); stroke-width: 3 }
 .region, .crop { outline: 2px solid var(--ink); outline-offset: -2px }
-.region { background: #90eaff22; box-shadow: 0 0 0 1px #0009 }
+.region { background: #b0e0e222; box-shadow: 0 0 0 1px #0009 }
 .crop { box-shadow: 0 0 0 100vmax #030603b8 }
 
-.analysis-panel, .image-panel { min-width: 0; --gutter: 24px }
-.vision, .suggestions {
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-  color: var(--sub);
+.analysis-panel {
+  --gutter: clamp(18px, 1.8vw, 30px);
+  background: var(--panel); border-left: 1px solid var(--line);
+  min-width: 0; max-height: calc(100dvh - var(--bar)); overflow: auto;
+  scrollbar-width: thin; scrollbar-color: #515554 transparent;
+  font-size: 13px; line-height: 1.6; color: var(--sub); overflow-wrap: anywhere;
 }
-.vision { margin: 0 var(--gutter); padding-bottom: 18px; border-bottom: 1px solid var(--line) }
-.vision h3, .suggestions h3, .local-heading { font-size: 15px; margin: 0; color: var(--fg) }
-.local-heading { margin: 20px var(--gutter) 12px }
-.vision strong, .vision dt, .vision label { color: var(--fg) }
+.analysis-panel h2 {
+  background: var(--panel); position: sticky; z-index: 1; top: 0; border-bottom: 1px solid var(--line);
+}
+.analysis-panel h2 button {
+  width: 100%; min-height: 67px; padding: 0 var(--gutter); gap: 12px;
+  color: var(--fg); font: 22px var(--serif); letter-spacing: -.5px; border-radius: 0;
+}
+.analysis-panel h2 button:focus-visible { outline-offset: -4px }
+.analysis-panel h2 svg { color: var(--accent) }
+.analysis-panel h2 svg:last-child { margin-left: auto; color: var(--sub) }
+.analysis-panel h2 [aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+.analysis-panel :is(button, a, summary, input) { scroll-margin-top: 78px }
+.analysis-panel h3, .analysis-panel h4 { font-size: 14px; color: var(--fg); font-weight: 600 }
+.vision, .suggestions, .analysis-panel .brief, .analysis-panel .unavailable {
+  margin: 0 var(--gutter); padding: 22px 0; border-bottom: 1px solid var(--line);
+}
 .vision p, .suggestions p { margin: 8px 0 }
-.vision label { display: flex; gap: 9px; margin: 14px 0; cursor: pointer }
-.vision input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none }
-.primary {
-  border: none;
-  width: 100%;
-  padding: 12px;
-  background: var(--accent);
-  color: #191c19;
-  font-weight: 600;
-  border-radius: 8px;
-}
-.primary:disabled { cursor: not-allowed; opacity: .55 }
-.vision [role=alert] { color: #ffb7a8 }
-.vision summary, .vision a { color: var(--accent); cursor: pointer }
+.vision strong, .vision dt, .vision label, .suggestions strong { color: var(--fg) }
+.vision label { display: flex; align-items: start; gap: 10px; margin: 8px 0; padding: 8px 0; cursor: pointer }
+.vision input { margin-top: 2px }
+.vision button.primary { width: 100% }
 .vision details { margin: 12px 0 }
+.vision summary { padding: 6px 0 }
 .vision dd { margin: 2px 0 12px }
 .vision small { display: block }
-.suggestions { padding: 16px var(--gutter); border-top: 1px solid var(--line) }
-.suggestions strong { color: #90eaff; margin-right: 5px }
-.suggestions .guide-set { margin: 0 0 14px }
-.suggestions button[aria-pressed=true] { background: #153335; border-color: #45818d; color: #90eaff }
-.suggestions .compare { margin-left: auto; color: var(--fg) }
-@media (max-width: 800px) {
-  .analysis-panel, .image-panel { --gutter: 18px }
-  .guide-set button { min-height: 38px }
-  .quiet { min-height: 36px }
+.suggestions .guide-set { margin-bottom: 14px }
+.suggestions h3 { font: 23px/1.2 var(--serif); letter-spacing: -.3px }
+.suggestions .compare, .edit-link { color: var(--accent); padding: 4px 0 }
+.suggestions .compare { margin-left: auto }
+.suggestions .guide-set:not(.layers) button { min-height: 34px; padding: 6px 8px }
+.analysis-panel .local-heading { margin: 22px var(--gutter) 16px }
+.metric, .advice { margin: 0 var(--gutter) }
+.metric > div:first-child { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: 12px }
+.metric strong { color: var(--accent); font-family: var(--mono); font-weight: 400 }
+.meter { height: 4px; background: #494f4f; margin: 10px 0 }
+.meter span { display: block; height: 100%; background: var(--accent) }
+.advice article { padding: 20px 0; border-top: 1px solid var(--line) }
+.advice { margin-top: 20px }
+.advice p { margin-top: 6px }
+.action { color: var(--fg) }
+.note { padding: 18px var(--gutter) }
+@media (min-width: 1025px), (min-width: 761px) and (orientation: landscape) {
+  .workspace:has(.analysis-panel h2 [aria-expanded=false]) { grid-template-columns: minmax(0, 1fr) 60px }
+  .analysis-panel h2 [aria-expanded=false] { writing-mode: vertical-rl; padding: 24px 0; gap: 18px }
+  .analysis-panel h2 [aria-expanded=false] svg:last-child { margin: 0 }
+}
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .analysis-panel { max-height: none; overflow: visible; border: none; --gutter: 22px; font-size: 14px }
+  .analysis-panel h2 { border-top: 1px solid var(--line) }
+  .analysis-panel h2 button { min-height: 56px }
+  .suggestions .guide-set:not(.layers) button { min-height: 42px }
 }

@@ -21,7 +21,7 @@ type Vision = ReturnType<typeof useVision>;
 
 export function VisionPanel({ vision, onAnalyze }: { vision: Vision; onAnalyze: () => void }) {
   const { provider, review, status } = vision;
-  if (!provider) return <p className="vision muted">AI review is unavailable on this server. Local analysis is active.</p>;
+  if (!provider) return <p className="vision muted">On-device feedback only. AI review is unavailable.</p>;
   if (review) return <section className="vision">
     <h3>AI composition review</h3>
     <p role="status">{review.suggestions.length} visual {review.suggestions.length === 1 ? "suggestion" : "suggestions"} ready. <a href="#preview">View on photo</a></p>
@@ -42,7 +42,7 @@ export function VisionPanel({ vision, onAnalyze }: { vision: Vision; onAnalyze: 
       <button className="quiet" onClick={vision.reset}>Cancel review</button>
     </> : <ConsentForm request={vision} agreement="I agree to send this photo for one AI review." action="Send for AI review" onSend={onAnalyze}
       failure="AI review failed. Local feedback is still available. Check consent to try again.">
-      Get subject-aware feedback and visual suggestions. Frame sends a resized JPEG without original metadata through this server to <strong>{provider}</strong>. Frame keeps no copy. Provider retention policies apply.
+      For subject and crop suggestions, Frame sends a resized JPEG without original metadata through this server to <strong>{provider}</strong>. Frame keeps no copy. Provider retention policies apply.
     </ConsentForm>}
   </section>;
 }

@@ -1,61 +1,27 @@
-.photo-actions, .studio-bar, .studio-tools, .view-title, .setting {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.photo-actions { flex-wrap: wrap-reverse; justify-content: flex-end; gap: 4px }
-.studio-launch, .edit-link {
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-size: 13px;
-  padding: 9px 0;
-}
-.studio-launch { padding: 9px 13px; border: 1px solid #65754b; border-radius: 7px }
-.studio-launch:hover { background: #272e1f }
-.edit-link { color: #90eaff }
-body:has(.studio[open]) { overflow: hidden }
 .studio {
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  border: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--fg);
-  overscroll-behavior: contain;
-  --stage: clamp(240px, 48dvh, 800px);
+  width: 100%; max-width: none; height: 100dvh; max-height: none;
+  border: 0; padding: 0; background: var(--bg); color: var(--fg); overscroll-behavior: contain;
+  --stage: clamp(220px, 51dvh, 880px);
 }
-.studio-inner { max-width: 1660px; margin: auto; padding: 0 3.5vw 32px; font-size: 13px }
+.studio-inner { max-width: 2048px; margin: auto; font-size: 13px }
+.studio-bar, .studio-tools, .view-title, .setting { display: flex; align-items: center; gap: 8px }
 .studio-bar {
-  justify-content: space-between;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  justify-content: space-between; padding: 14px var(--pad); border-bottom: 1px solid var(--line);
 }
-.studio .studio-bar h2 { font-weight: 500; font-size: 20px; letter-spacing: -.6px }
+.studio-bar h2 { font: 24px var(--serif); letter-spacing: -.6px }
 .studio-tools { gap: 4px; flex-wrap: wrap }
-.studio-tools .primary { width: auto; padding: 11px 17px; margin-left: 10px }
-.studio button:not(.primary) { color: var(--sub); padding: 10px; border: none; background: transparent }
-.studio button.back { padding-left: 0 }
-.studio button:disabled { opacity: .45; cursor: default }
-.studio button:not(.primary):enabled:hover { color: var(--fg) }
-.studio button.primary:enabled:hover { background: #e4f8a8 }
-.studio .guide-set button[aria-pressed=true] { background: #272e1f; color: var(--accent) }
+.studio-tools .primary { margin-left: 12px }
+.studio button:not(.primary) { color: var(--sub) }
+.studio .guide-set button[aria-pressed=true] { color: var(--accent) }
+.back svg, [aria-label="Rotate right 90 degrees"] svg { transform: scaleX(-1) }
 .studio-views, .studio-settings {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 24px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 0 var(--pad);
 }
-.studio h3, .setting label { margin: 0; font-size: 13px; font-weight: 500 }
-.view-title { height: 58px; justify-content: space-between }
-.view-title span, .degrees { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sub) }
+.studio h3, .setting label { font-size: 13px; font-weight: 500 }
+.view-title { height: 60px; justify-content: space-between }
 .stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--stage);
-  background: #090a09;
+  display: flex; align-items: center; justify-content: center;
+  height: var(--stage); background: #090a0a;
 }
 .stage canvas { display: block; width: 100%; height: auto; background: #808080 }
 .crop-surface { position: relative; user-select: none; overflow: hidden }
@@ -67,13 +33,13 @@ body:has(.studio[open]) { overflow: hidden }
 }
 .studio button.grip {
   position: absolute;
-  padding: 0;
+  padding: 0; min-height: 0; border-radius: 0; background: transparent;
   touch-action: none;
   /* Leave the center draggable on narrow crops. */
   width: min(34px, 25% + 9px);
   height: min(34px, 25% + 9px);
 }
-.studio button.grip:focus-visible { outline-offset: -4px; outline-color: #90eaff }
+.studio button.grip:focus-visible { outline-offset: -4px; outline-color: var(--accent) }
 .studio button.move { inset: 0; width: 100%; height: 100%; cursor: move }
 .grip:not(.move)::after {
   content: "";
@@ -94,39 +60,61 @@ body:has(.studio[open]) { overflow: hidden }
 .ne::after { top: 9px; right: 9px; border-width: 3px 3px 0 0 }
 .sw::after { bottom: 9px; left: 9px; border-width: 0 0 3px 3px }
 .se::after { bottom: 9px; right: 9px; border-width: 0 3px 3px 0 }
-.studio-settings { padding: 18px 0; border-bottom: 1px solid var(--line) }
+
+.studio-settings { padding-block: 14px; margin-top: 20px; background: var(--panel); border-block: 1px solid var(--line) }
 .setting { min-height: 46px }
-.setting h3, .setting label { flex: 0 0 80px }
-.setting input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: ew-resize }
-.setting .degrees { width: 64px; text-align: right }
-.studio-notes { margin-top: 16px; max-width: 85ch; overflow-wrap: anywhere }
-.studio-notes p { margin-top: 10px; font-size: 13px; line-height: 1.6 }
+.setting h3, .setting label { flex: 0 0 76px }
+.setting input { flex: 1; min-width: 0; height: 36px }
+.setting .degrees { width: 64px; font: 12px var(--mono) }
+.studio-notes { padding: 14px var(--pad) 26px; overflow-wrap: anywhere }
+.studio-notes p { margin-top: 6px; max-width: 105ch; color: var(--sub) }
 .studio-notes strong { color: var(--fg); margin-right: 6px }
 .studio-notes button { text-align: left }
-@media (max-width: 1000px) {
-  .studio-settings { grid-template-columns: 1fr; gap: 0 }
-}
-@media (max-width: 680px) {
-  .studio { --stage: clamp(180px, 29dvh, 355px) }
-  .studio-bar { flex-wrap: wrap; gap: 2px; padding: 6px 0 }
-  .studio .studio-bar h2 { font-size: 17px }
-  .studio-tools { width: 100% }
-  .studio-tools .primary { margin-left: auto }
-  .studio-views { grid-template-columns: 1fr; gap: 0 }
-  .view-title { height: 44px }
-  .comparing {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    position: relative;
-    padding-top: 44px;
+@media (min-width: 1160px) {
+  .studio-inner:not(:has(.comparing)) {
+    display: grid; grid-template-columns: minmax(0,1fr) clamp(370px, 30vw, 520px);
+    grid-template-rows: auto auto auto 1fr;
   }
+  .studio-bar { grid-column: 1 / -1 }
+  .studio-views:not(.comparing) { display: contents }
+  .studio-views:not(.comparing) section { padding-inline: 24px }
+  .studio-views:not(.comparing) section:first-child { grid-row: 2 / 5; --stage: max(360px, 100dvh - 162px) }
+  .studio-views:not(.comparing) section:last-child { --stage: clamp(170px, 27dvh, 380px); background: var(--panel); padding-bottom: 20px }
+  .studio-inner:has(.studio-views:not(.comparing)) :is(.studio-settings, .studio-notes) {
+    grid-column: 2; margin: 0; padding: 16px 24px; background: var(--panel);
+  }
+  .studio-inner:has(.studio-views:not(.comparing)) .studio-settings { grid-template-columns: 1fr; gap: 6px }
+}
+@media (max-width: 1410px) {
+  .studio .grids span { display: none }
+}
+@media (max-width: 1040px) {
+  .studio-settings { grid-template-columns: 1fr; gap: 4px }
+  .studio-views { gap: 12px }
+  .view-title { gap: 4px }
+}
+@media (min-width: 761px) and (max-width: 1024px) and (orientation: portrait) {
+  .studio { --stage: 34dvh }
+  .studio .grids span { display: inline }
+  .studio-views:not(.comparing) { grid-template-columns: 1.55fr 1fr }
+}
+@media (max-width: 760px) {
+  .studio { --stage: clamp(165px, 28dvh, 355px); --pad: 14px }
+  .studio-bar { flex-wrap: wrap; gap: 2px; padding-block: 4px }
+  .studio-bar h2 { font-size: 20px }
+  .studio-tools { width: 100% }
+  .studio-tools .primary { margin-left: auto; padding-inline: 12px }
+  .studio-views { grid-template-columns: 1fr; gap: 0 }
+  .view-title { height: 46px }
+  .comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; position: relative; padding-top: 46px }
   .comparing .view-title { flex-direction: column; align-items: start; gap: 2px; justify-content: center }
-  .comparing .guide-set { position: absolute; top: 4px; left: 0 }
+  .comparing .guide-set { position: absolute; top: 2px; left: 14px }
   .comparing section:first-child .view-title::before { content: "Original"; font-weight: 500 }
   .comparing .view-title h3 { font-size: 12px }
-  .studio-settings { padding: 12px 0 }
+  .studio-settings { padding-block: 12px; margin-top: 12px }
   .setting { gap: 4px }
-  .setting h3, .setting label { flex-basis: 70px; font-size: 12px }
+  .setting h3, .setting label { flex-basis: 64px; font-size: 12px }
   .studio .guide-set { gap: 1px }
-  .studio .guide-set button { padding: 9px 7px }
+  .studio .guide-set button { min-height: 42px; padding: 8px 7px }
+  .grids button { width: 42px }
 }

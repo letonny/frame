@@ -1,3 +1,6 @@
+import { Icon } from "./ui";
+
+const icons = ["grid", "center", "diagonals", "golden", "none"] as const;
 export const guides = ["Thirds", "Center", "Diagonals", "Golden ratio", "None"] as const;
 export type Guide = typeof guides[number];
 
@@ -16,7 +19,7 @@ export function Grid({ guide }: { guide: Guide }) {
 }
 
 export function GuidePicker({ guide, onChange }: { guide: Guide; onChange: (guide: Guide) => void }) {
-  return <div className="guide-set" role="group" aria-label="Composition guide">
-    {guides.map(g => <button key={g} aria-pressed={guide === g} onClick={() => onChange(g)}>{g}</button>)}
+  return <div className="guide-set grids" role="group" aria-label="Composition guide">
+    {guides.map((g, i) => <button key={g} title={g} aria-label={g} aria-pressed={guide === g} onClick={() => onChange(g)}><Icon name={icons[i]}/><span>{g}</span></button>)}
   </div>;
 }

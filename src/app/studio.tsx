@@ -1,4 +1,5 @@
 import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type PointerEvent } from "react";
+import { Icon } from "./ui";
 import { Grid, GuidePicker, type Guide } from "./guides";
 import type { Review } from "../lib/review";
 import {
@@ -101,7 +102,7 @@ function Export({ photo, edit }: { photo: Source; edit: Edit }) {
   }
   return <>
     <button className="primary" disabled={status === "busy"} onClick={save}>
-      {status === "busy" ? "Exporting…" : "Export PNG"}
+      <Icon name="export"/>{status === "busy" ? "Exporting…" : "Export PNG"}
     </button>
     {status === "error" && <span role="alert">Export failed. Try a smaller crop.</span>}
   </>;
@@ -152,21 +153,21 @@ export function Studio({ ref, photo, review, selected }: Props) {
   }
 
   return <>
-    <button className="studio-launch" onClick={() => launch()}>Open studio</button>
+    <button className="studio-launch" onClick={() => launch()}><Icon name="crop"/>Open studio</button>
     <dialog className="studio" aria-label="Composition studio" ref={dialog} onClose={() => {
       sliderStart.current = null;
       setOpen(false);
     }}>
       {open && <div className="studio-inner">
         <header className="studio-bar">
-          <button className="back" onClick={() => dialog.current?.close()}>← Review</button>
+          <button className="back" onClick={() => dialog.current?.close()}><Icon name="arrow"/>Review</button>
           <h2>Composition studio</h2>
           <div className="studio-tools">
             <button disabled={!history.length} onClick={() => {
               setEdit(history[history.length - 1]);
               setHistory(history.slice(0, -1));
-            }}>Undo</button>
-            <button disabled={edit === original} onClick={() => change(original)}>Reset</button>
+            }}><Icon name="undo"/>Undo</button>
+            <button disabled={edit === original} onClick={() => change(original)}><Icon name="reset"/>Reset</button>
             <Export photo={photo} edit={edit} />
           </div>
         </header>
@@ -212,8 +213,8 @@ export function Studio({ ref, photo, review, selected }: Props) {
           <div>
             <div className="setting"><h3>Rotate</h3>
               <div className="guide-set">
-                <button aria-label="Rotate left 90 degrees" onClick={() => change(rotate(edit, -1))}>↶ 90°</button>
-                <button aria-label="Rotate right 90 degrees" onClick={() => change(rotate(edit, 1))}>↷ 90°</button>
+                <button aria-label="Rotate left 90 degrees" onClick={() => change(rotate(edit, -1))}><Icon name="reset"/>90°</button>
+                <button aria-label="Rotate right 90 degrees" onClick={() => change(rotate(edit, 1))}><Icon name="reset"/>90°</button>
               </div>
             </div>
             <div className="setting">

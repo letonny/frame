@@ -4,6 +4,7 @@ import { Annotation, Suggestions, useVision, VisionPanel } from "./vision";
 import { Grid, GuidePicker, type Guide } from "./guides";
 import { PhotoFrame, PhotoPanel, usePhoto } from "./photo";
 import { Studio, type StudioActions } from "./studio";
+import { Inspector } from "./ui";
 
 const percent = (n: number) => Math.round(n * 100) + "%";
 
@@ -38,8 +39,8 @@ export default function Workspace({ provider }: { provider: string | null }) {
 
   const detail = analysis?.contrastCenter;
   const tip = vision.review?.suggestions[vision.index];
-  return <div className="workspace">
-    <PhotoPanel source={source} title="Composition" label="Photo and composition guides" prompt="Drop your photo here"
+  return <div className={photo ? "workspace" : "landing"}>
+    <PhotoPanel source={source} label="Photo and composition guides"
       actions={photo && <Studio key={photo.url} ref={studio} photo={photo} review={vision.review} selected={tip} />}
       frame={photo && <PhotoFrame photo={photo} ref={preview} id="preview" alt="Your uploaded photograph">
         <div className="overlay" aria-hidden="true">
@@ -52,21 +53,17 @@ export default function Workspace({ provider }: { provider: string | null }) {
         <GuidePicker guide={guide} onChange={setGuide} />
         <label className="toggle"><input type="checkbox" checked={showDetail} onChange={e => setShowDetail(e.target.checked)} disabled={!detail} /> Detail center</label>
       </div>
-      <Suggestions vision={vision} onEdit={() => tip && studio.current?.apply(tip)} />
     </PhotoPanel>
-    <aside className="analysis-panel">
-      <div className="panel-top"><div><h2>Composition review</h2><p>{provider ? "Local feedback and optional AI" : "On-device observations"}</p></div><span className="review-mark" aria-hidden="true">✳</span></div>
-      {analysis ? <>
+    {analysis && photo && <Inspector key={photo.url} title="Composition review">
+        <Suggestions vision={vision} onEdit={() => tip && studio.current?.apply(tip)} />
         <VisionPanel vision={vision} onAnalyze={() => void vision.analyze(preview.current)} />
         <h3 className="local-heading">Local analysis</h3>
         <div className="metric">
           <div><span>Left / right detail</span><strong>{analysis.leftDetail === null ? "Unavailable" : percent(analysis.leftDetail) + " / " + percent(1 - analysis.leftDetail)}</strong></div>
           {analysis.leftDetail !== null && <div className="meter" aria-hidden="true"><span style={{width: percent(analysis.leftDetail)}} /></div>}
-          <small>Distribution of local luminance contrast, not an aesthetic score.</small>
+          <small>Based on luminance contrast. The detail center may differ from your intended subject.</small>
         </div>
         <div className="advice">{compositionAdvice(analysis).map(a => <article key={a.title}><div><h3>{a.title}</h3><p>{a.observation}</p><p className="action">{a.action}</p></div></article>)}</div>
-      </> : <div className="empty-review"><span aria-hidden="true">◫</span><h3>No photo selected</h3><p>Your photo will be evaluated for detail placement, visual balance, and tonal separation.</p></div>}
-      <div className="note">The detail center estimates contrast and may differ from your intended subject. Composition guides are optional.</div>
-    </aside>
+    </Inspector>}
   </div>;
 }

@@ -6,6 +6,7 @@ import {
 import type { Area, Scout as Scouting, Shot } from "../lib/scout";
 import { PhotoFrame, PhotoPanel, usePhoto } from "./photo";
 import { ConsentForm, useAnalysis } from "./request";
+import { Inspector } from "./ui";
 
 type Layer = "shots" | "features";
 type Pick = { layer: Layer; index: number };
@@ -86,7 +87,7 @@ function ShotNotes({ shot, scouting, brief, onPick }: {
         </button>)}
       </div>
     </div>
-    <p><Tag claim="inferred" /> Check on location: {shot.verify}</p>
+    <p><Tag claim="inferred" /> {shot.verify}</p>
     <ShotSettings shot={shot} brief={brief} />
   </>;
 }
@@ -207,33 +208,33 @@ export function Scout({ provider }: { provider: string | null }) {
     void request.send(preview.current, { "X-Frame-Brief": encodeURIComponent(JSON.stringify(brief)) });
   }
 
-  return <div className="workspace">
-    <PhotoPanel source={source} title="Location" label="Location photo and shot ideas" prompt="Drop a photo of your surroundings"
+  const form = <BriefForm chosen={chosen} onChoose={setChosen} camera={camera} onCamera={setCamera}
+    focal={focal} onFocal={setFocal} invalid={lens === "invalid"} />;
+  const unavailable = <p className="unavailable">AI scouting is unavailable on this server. Your photo stays on this device. <Link href="/">Try local composition</Link></p>;
+  return <div className={source.photo ? "workspace" : "landing"}>
+    <PhotoPanel source={source} scout label="Location photo and shot ideas"
+      onboarding={provider ? <details className="prepare"><summary>Set style and gear</summary>{form}</details> : unavailable}
       frame={source.photo && <PhotoFrame photo={source.photo} ref={preview} id="scout-photo" alt="Your surroundings">
         {result && visible && <Areas scouting={result} pick={pick} onPick={choose} />}
-      </PhotoFrame>}>
-      {result && <ScoutNotes scouting={result} brief={brief} pick={pick} onPick={choose} visible={visible} onShow={show} />}
-    </PhotoPanel>
-    <aside className="analysis-panel">
-      <div className="panel-top"><div><h2>{result ? "Scene read" : "Scouting brief"}</h2><p>{result ? "Observed, inferred and suggested" : "Your style and gear"}</p></div><span className="review-mark" aria-hidden="true">⌖</span></div>
-      {!provider ? <div className="vision">
-        <p>Scouting needs a vision model, and none is configured on this server. Your photo stays on this device.</p>
-        <p>The <Link href="/">composition assistant</Link> works without one.</p>
-      </div> : result ? <SceneSummary scouting={result} brief={brief} onAgain={reset} />
+      </PhotoFrame>} />
+    {source.photo && <Inspector key={source.photo.url} title={result ? "Location notes" : "Scouting brief"}>
+      {!provider ? unavailable : result ? <>
+        <ScoutNotes scouting={result} brief={brief} pick={pick} onPick={choose} visible={visible} onShow={show} />
+        <SceneSummary scouting={result} brief={brief} onAgain={reset} />
+      </>
       : status === "busy" ? <section className="vision">
         <p role="status">Scouting your location…</p>
         <button className="quiet" onClick={request.reset}>Cancel scouting</button>
       </section> : <>
-        <BriefForm chosen={chosen} onChoose={setChosen} camera={camera} onCamera={setCamera}
-          focal={focal} onFocal={setFocal} invalid={lens === "invalid"} />
+        {form}
         <section className="vision">
-          {source.photo ? <ConsentForm request={request} agreement="I agree to send this photo and brief for one AI scout." action="Scout this location" disabled={lens === "invalid"} onSend={send}
+          <ConsentForm request={request} agreement="I agree to send this photo and brief for one AI scout." action="Scout this location" disabled={lens === "invalid"} onSend={send}
             failure="Scouting failed. Your brief is saved. Check consent to try again.">
             Frame sends a resized JPEG without original metadata, plus this brief, through this server to <strong>{provider}</strong>. Frame keeps no copy. Provider retention policies apply.
-          </ConsentForm> : <p>Add a photo of your surroundings to scout it. Nothing is sent until you agree.</p>}
+          </ConsentForm>
         </section>
       </>}
       <div className="note">AI can misread a scene. It only sees this photo, so confirm access, safety and light on location.</div>
-    </aside>
+    </Inspector>}
   </div>;
 }
