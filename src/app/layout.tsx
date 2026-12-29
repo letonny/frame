@@ -3,6 +3,7 @@ import "./globals.css";
 import "./vision.css";
 import "./studio.css";
 import "./scout.css";
+import "./portrait.css";
 
 export const metadata: Metadata = {
   title: "Frame — Composition assistant",

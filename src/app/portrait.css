@@ -1,0 +1,33 @@
+/* The mode bar takes height from the workspace below it. */
+.portrait { --modes: 49px; --bar: calc(72px + var(--modes)) }
+.modes {
+  display: flex; gap: 28px; height: var(--modes); padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line); background: var(--bg);
+}
+.modes button { padding: 0; border-radius: 0; color: var(--sub); border-bottom: 2px solid transparent; border-top: 2px solid transparent }
+.modes button:enabled:hover { background: none }
+.modes button[aria-pressed=true] { color: var(--fg); border-bottom-color: var(--accent) }
+
+.figure { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round }
+.figure ellipse, .figure .torso { fill: currentColor; stroke-width: 7 }
+.figure ellipse { stroke: none }
+.figure .prop { stroke: var(--sub); stroke-width: 2 }
+.figure .arm { stroke: var(--figure-edge, #dbe7dd) }
+.pose { display: flex; align-items: center; gap: 18px; margin: 18px 0; padding: 16px; background: var(--bg); border: 1px dashed #515554 }
+.pose .figure { flex: none; width: 104px; height: 168px; color: #8fa994 }
+.pose figcaption { display: block; padding: 0; font-size: 12px; line-height: 1.55 }
+.pose figcaption strong { display: block; margin-bottom: 4px; font: 17px var(--serif) }
+.areas .ghost { position: absolute; inset: 4% 0 0; width: 100%; height: 96%; color: #b2cbb6; opacity: .72; pointer-events: none }
+.areas .ghost .prop { stroke: #fff }
+.overlay-note { padding: 0 24px 14px; font-size: 12px; color: var(--sub); text-align: center }
+
+.scout-notes .directions + h4 { padding-top: 16px; border-top: 1px solid var(--line) }
+.scene .reading { margin: 8px 0; display: grid; gap: 14px }
+.scene .reading dd { margin: 4px 0 0 }
+.seed h3 { font: 20px/1.25 var(--serif) }
+.vision .again { color: var(--accent); padding-left: 0 }
+@media (max-width: 760px) {
+  .portrait { --bar: calc(58px + var(--modes)) }
+  .modes button { flex: 1 }
+  .overlay-note { padding: 0 22px 10px }
+}

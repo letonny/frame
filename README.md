@@ -1,6 +1,6 @@
 # Frame
 
-Frame is a photography assistant built with Next.js, React and TypeScript. It has two workspaces. **Composition** reviews one photo and lets you edit its crop. **Scout** looks at a photo of your surroundings and suggests shots you could make there. Local feedback, editing and export work without a model or API key. AI reviews and scouting need a vision model.
+Frame is a photography assistant built with Next.js, React and TypeScript. It has three workspaces. **Composition** reviews one photo and lets you edit its crop. **Scout** looks at a photo of your surroundings and suggests shots you could make there. **Portrait** plans poses for a place or reviews a portrait you have made. Local feedback, editing and export work without a model or API key. AI reviews, scouting and portrait direction need a vision model.
 
 ## Run locally
 
@@ -49,7 +49,22 @@ The scene read also lists what the photo cannot show. These labels come from the
 
 Camera settings appear only when you enter a camera or lens. They are starting points, not readings from the photo. Focal lengths refer to the marking on your lens, and Frame withholds any that fall outside the range you entered.
 
-To change your brief, select **Change brief and scout again**. This clears the current results and needs fresh consent. Switching between Composition and Scout keeps both photos, results and unsaved edits. Refreshing or closing the page clears them.
+To change your brief, select **Change brief and scout again**. This clears the current results and needs fresh consent. Switching between workspaces keeps your photos, results and unsaved edits. Refreshing or closing the page clears them.
+
+## Portrait director
+
+Open **Portrait** in the workspace navigation, or go to `/portrait`. It needs the AI setup below and has two modes, each with its own photo and results:
+
+- **Plan a portrait** starts from a photo of the place.
+- **Review a portrait** starts from a finished portrait. It describes what works, reads the visible pose and suggests one to three composition changes. If the model cannot see a person clearly enough, it says so instead of reviewing.
+
+Choose any of casual, candid, cinematic, editorial, professional and lifestyle, add optional gear, give consent and send. The style and gear fields are shared by both modes.
+
+Both modes return three to five poses. Each gives directions for hands, posture, gaze, shoulders and weight distribution, then subject placement, camera position, angle, framing and light. Camera settings follow the same rules as Scout. In a review, body parts that are cropped or hidden are marked as not clearly visible.
+
+**Pose drawings are generic illustrations.** They come from a fixed set in `src/lib/poses.ts`, and the model only picks the closest one. Frame does not detect body landmarks or track poses. Dashed areas on the photo are suggested placements. Plans also show the drawing inside the selected area. Reviews never draw a figure over the person.
+
+To start from a Scout result, select a shot marked **Portrait** and choose **Plan poses for this shot**. Frame moves the photo, shot and any gear into Plan, replacing the photo there. Nothing is sent until you consent again.
 
 ## Enable AI features
 
@@ -74,11 +89,13 @@ Select a numbered suggestion in **Composition review** for the change, reasoning
 ## Privacy and fallback
 
 - Selecting a file runs local analysis only. The browser downsamples the image, composites transparency over gray and measures luminance gradients and tonal extremes. Contrast can differ from the intended subject. Tonal extremes alone cannot establish RAW clipping.
-- After consent, the browser sends a newly encoded JPEG up to 1536 pixels on the longest edge and 3 MiB to `POST /api/review` or `POST /api/scout`. Both use the same checks. Scouting also sends your styles, camera and focal range in the `X-Frame-Brief` header, and the server forwards them to the provider. It omits the filename and original metadata. Visible identifying details remain. The server checks the consent and provider headers, bounds the body, decodes and re-encodes it with Sharp, then requests a review.
+- After consent, the browser sends a newly encoded JPEG up to 1536 pixels on the longest edge and 3 MiB to `POST /api/review`, `POST /api/scout` or `POST /api/portrait`. All three use the same checks. Scout and Portrait also send your styles, camera, focal range and any transferred Scout shot in the `X-Frame-Brief` header, and the server forwards them to the provider. It omits the filename and original metadata. Visible identifying details remain. The server checks the consent and provider headers, bounds the body, decodes and re-encodes it with Sharp, then requests a review.
 - Frame keeps photos in memory, writes no photo files or database records, and disables HTTP caching for AI requests and responses. Removing or replacing a photo revokes its object URL and cancels its pending AI request. Cancellation cannot recall a photo already sent. Check provider retention and pricing before use.
 - Zod validates the required observations, one to four recommendations and normalized geometry. Missing configuration, timeouts, refusals, malformed output and provider errors leave local analysis available.
 - Scout responses fail validation if a shot cites an unlisted scene detail, repeats another title, ignores the chosen styles or has an unusable area. Numeric distances and light readings such as "3 m" or "5600K" are also rejected, because one photo cannot support them. These checks cannot prove that a description matches the photo.
-- Before public deployment, restrict access and rate-limit both AI endpoints to control usage and costs. Consent headers do not authenticate callers. Disable request body and `X-Frame-Brief` logging and disk buffering in any hosting proxies.
+- Portrait responses follow the same rules. The model is told not to comment on looks or infer personal traits, and responses containing common phrases about attractiveness or body shape are rejected. The phrase list is not exhaustive.
+- Ask people for permission before sending a photo of them.
+- Before public deployment, restrict access and rate-limit all AI endpoints to control usage and costs. Consent headers do not authenticate callers. Disable request body and `X-Frame-Brief` logging and disk buffering in any hosting proxies.
 
 ## Checks
 
@@ -89,8 +106,10 @@ npm run typecheck
 npm run build
 ```
 
-The tests use synthetic images and a mocked provider. They cover local analysis, consent, review and scout validation, gear limits, normalized crop geometry, aspect locks, rotation and straightening. They require no credentials or external photo transfers.
+The tests use synthetic images and a mocked provider. They cover local analysis, consent, review, scout and portrait validation, gear limits, normalized crop geometry, aspect locks, rotation and straightening. They require no credentials or external photo transfers.
 
 For a manual check, try an off-center crop on both portrait and landscape images. Compare the same selection at narrow and wide widths. Drag a corner, straighten, undo, then export and check the PNG dimensions against the preview. Replace the photo and confirm that annotations and editing history clear and no review is sent automatically.
 
 To check Scout, use a real location photo with a configured provider. Compare each **Observed** statement with the photo, select overlapping areas at phone and desktop widths, and scout once with a lens and once without.
+
+To check Portrait, transfer a portrait shot from Scout, plan it, then review a cropped portrait and a photo without people. Confirm that hidden body parts are not described and that the empty photo is not reviewed.

@@ -3,7 +3,7 @@ import NextImage from "next/image";
 import { Icon } from "./ui";
 import { Grid } from "./guides";
 
-export type Photo = { url: string; name: string; image: HTMLImageElement; width: number; height: number };
+export type Photo = { file: File; url: string; name: string; image: HTMLImageElement; width: number; height: number };
 const accepted = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /**
@@ -21,8 +21,9 @@ export function usePhoto(accept: (image: HTMLImageElement) => void, clear: () =>
     if (activeURL.current) URL.revokeObjectURL(activeURL.current);
   }, []);
 
-  async function load(file?: File | "coast" | "courtyard") {
-    if (!file) return;
+  /** Resolves to true once this photo is the one on screen. */
+  async function load(file?: File | "coast" | "courtyard"): Promise<boolean> {
+    if (!file) return false;
     const id = ++request.current;
     setError("");
     setLoading(true);
@@ -31,35 +32,37 @@ export function usePhoto(accept: (image: HTMLImageElement) => void, clear: () =>
         const response = await fetch("/" + file + ".jpg");
         if (!response.ok) throw new Error();
         file = new File([await response.blob()], file + ".jpg", { type: "image/jpeg" });
-        if (id !== request.current) return;
+        if (id !== request.current) return false;
       } catch {
         if (id === request.current) {
           setError("Couldn’t open the sample. Try again or choose a photo.");
           setLoading(false);
         }
-        return;
+        return false;
       }
     }
     if (!accepted.has(file.type) || file.size > 20 * 1024 * 1024 || file.size === 0) {
       setLoading(false);
-      setError("Choose a JPEG, PNG or WebP up to 20 MB."); return;
+      setError("Choose a JPEG, PNG or WebP up to 20 MB."); return false;
     }
     const url = URL.createObjectURL(file);
     try {
       const image = new Image();
       image.src = url;
       await image.decode();
-      if (id !== request.current) { URL.revokeObjectURL(url); return; }
+      if (id !== request.current) { URL.revokeObjectURL(url); return false; }
       if (image.naturalWidth < 3 || image.naturalHeight < 3 || image.naturalWidth * image.naturalHeight > 60_000_000) {
         throw new Error("unsupported dimensions");
       }
       accept(image);
       if (activeURL.current) URL.revokeObjectURL(activeURL.current);
       activeURL.current = url;
-      setPhoto({ url, image, name: file.name, width: image.naturalWidth, height: image.naturalHeight });
+      setPhoto({ file, url, image, name: file.name, width: image.naturalWidth, height: image.naturalHeight });
+      return true;
     } catch {
       URL.revokeObjectURL(url);
       if (id === request.current) setError("Couldn’t open this image. Try a valid photo between 3 × 3 pixels and 60 megapixels.");
+      return false;
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -76,27 +79,50 @@ export function usePhoto(accept: (image: HTMLImageElement) => void, clear: () =>
   return { photo, error, loading, load, remove };
 }
 
+const intros = {
+  composition: {
+    name: "Composition", heading: <>Find your <em>frame.</em></>, sample: "coast",
+    text: "Study the balance of a photograph, refine the crop and compare it with the original.",
+  },
+  scout: {
+    name: "Location scout", heading: <>Scout the <em>scene.</em></>, sample: "courtyard",
+    text: "Explore camera angles, light and framing from a photo of your surroundings.",
+  },
+  plan: {
+    name: "Plan a portrait", heading: <>Direct the <em>pose.</em></>, sample: "courtyard",
+    text: "Start with a photo of the place. Get poses, placement and light that suit it.",
+  },
+  review: {
+    name: "Review a portrait", heading: <>Refine the <em>portrait.</em></>, sample: "coast",
+    text: "Start with a portrait you have made. Get specific changes to the pose and framing.",
+  },
+} as const;
+const samples = {
+  coast: { alt: "Surfer walking along the shore below coastal cliffs", caption: "Coastal study" },
+  courtyard: { alt: "Sunlight across a stone colonnade", caption: "Light study" },
+};
+
 type PanelProps = {
   source: ReturnType<typeof usePhoto>;
   label: string;
-  scout?: boolean;
+  intro?: keyof typeof intros;
   onboarding?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
   frame: ReactNode;
 };
 
-export function PhotoPanel({ source, label, scout, onboarding, actions, frame, children }: PanelProps) {
+export function PhotoPanel({ source, label, intro = "composition", onboarding, actions, frame, children }: PanelProps) {
   const { photo, loading, error, load, remove } = source;
   const [dragging, setDragging] = useState(false);
-  const [grid, showGrid] = useState(!scout);
+  const [grid, showGrid] = useState(intro === "composition");
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const fileInfo = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (photo && document.activeElement === document.body) fileInfo.current?.focus();
   }, [photo]);
-  const sample = scout ? "courtyard" : "coast";
+  const { name, heading, text, sample } = intros[intro];
   const choose = () => input.current?.click();
   const fileProps = {
     type: "file", accept: "image/jpeg,image/png,image/webp", hidden: true,
@@ -128,9 +154,9 @@ export function PhotoPanel({ source, label, scout, onboarding, actions, frame, c
       {children}
     </> : <div className="welcome">
       <div className="welcome-copy">
-        <div className="eyebrow">{scout ? "Location scout" : "Composition"}</div>
-        <h2>{scout ? <>Scout the <em>scene.</em></> : <>Find your <em>frame.</em></>}</h2>
-        <p>{scout ? "Explore camera angles, light and framing from a photo of your surroundings." : "Study the balance of a photograph, refine the crop and compare it with the original."}</p>
+        <div className="eyebrow">{name}</div>
+        <h2>{heading}</h2>
+        <p>{text}</p>
         <div className="import-actions">
           <button className="primary" disabled={loading} onClick={choose}><Icon name="upload"/>Choose photo</button>
           <button className="capture" disabled={loading} onClick={() => camera.current?.click()}><Icon name="camera"/>Take photo</button>
@@ -143,12 +169,12 @@ export function PhotoPanel({ source, label, scout, onboarding, actions, frame, c
       <figure>
         <div className="sample">
           <NextImage src={"/" + sample + ".jpg"} unoptimized width={1536} height={1024}
-            alt={scout ? "Sunlight across a stone colonnade" : "Surfer walking along the shore below coastal cliffs"}/>
+            alt={samples[sample].alt}/>
           {grid && <div className="overlay" aria-hidden="true"><Grid guide="Thirds"/></div>}
         </div>
         <figcaption>
           <button aria-label="Sample thirds guide" aria-pressed={grid} title="Toggle thirds guide" onClick={() => showGrid(!grid)}><Icon name="grid"/></button>
-          <span>{scout ? "Light study" : "Coastal study"}</span>
+          <span>{samples[sample].caption}</span>
           <button disabled={loading} onClick={() => void load(sample)}>Try sample<Icon name="arrow" size={16}/></button>
         </figcaption>
       </figure>

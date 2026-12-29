@@ -12,8 +12,9 @@ export const kinds = {
 export type Kind = keyof typeof kinds;
 
 export type Lens = { min: number; max: number };
+export type Gear = { camera: string | null; lens: Lens | null };
 /** An empty style list means the photographer is open to anything. */
-export type Brief = { styles: Style[]; camera: string | null; lens: Lens | null };
+export type Brief = Gear & { styles: Style[] };
 
 export const maxCamera = 60;
 export const focalLimits: Lens = { min: 1, max: 2000 };
@@ -31,6 +32,6 @@ export function focalText({ min, max }: Lens) {
   return (min === max ? min : min + "–" + max) + " mm";
 }
 
-export function gearText({ camera, lens }: Brief) {
+export function gearText({ camera, lens }: Gear) {
   return [camera, lens && focalText(lens)].filter(Boolean).join(" · ");
 }

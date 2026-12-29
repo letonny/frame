@@ -1,17 +1,19 @@
 import { z } from "zod";
-import type { Brief } from "../lib/brief.ts";
+import type { Brief, Gear } from "../lib/brief.ts";
 import { briefSchema, fitToLens, scoutSchema } from "../lib/scout.ts";
 import { askVision, type VisionConfig } from "./vision.ts";
 
 /** The brief travels as URI-encoded JSON in a header so the request body stays a plain JPEG. */
-export function readBrief(header: string | null): Brief | null {
-  if (!header || header.length > 2000) return null;
+export function readHeader<T>(header: string | null, schema: z.ZodType<T>, limit: number): T | null {
+  if (!header || header.length > limit) return null;
   try {
-    return briefSchema.parse(JSON.parse(decodeURIComponent(header)));
+    return schema.parse(JSON.parse(decodeURIComponent(header)));
   } catch {
     return null;
   }
 }
+
+export const readBrief = (header: string | null) => readHeader(header, briefSchema, 2000);
 
 const instructions = `You are a location scout for photographers. The photo shows their surroundings.
 Suggest photographs they could make there, using only what is visible.
@@ -42,7 +44,7 @@ Never state exact distances, sizes or light readings. Use relative wording such 
 Areas use normalized coordinates 0..1 on this image from top left, x right, y down,
 with top-left (x1,y1) and bottom-right (x2,y2) and positive width and height.`;
 
-const gearInstructions = `
+const settingsInstructions = `
 settings: starting points for the photographer's stated gear, never guarantees. Prefer ranges.
 Base them on the shot and visible light, and use reason to say what to adjust after a test exposure.
 Do not claim features of the camera or a maximum aperture unless the brief supports it.`;
@@ -51,9 +53,12 @@ const lensInstructions = `
 settings.focal is the focal length marked on the lens in mm. Stay within the brief's lens range.
 Use null if no part of that range suits the shot.`;
 
+export function gearInstructions({ camera, lens }: Gear) {
+  return (camera || lens ? settingsInstructions : "") + (lens ? lensInstructions : "");
+}
+
 export function scoutInstructions(brief: Brief) {
-  return instructions + (brief.camera || brief.lens ? gearInstructions : "") +
-    (brief.lens ? lensInstructions : "") +
+  return instructions + gearInstructions(brief) +
     `\nReturn only JSON matching this schema: ${JSON.stringify(z.toJSONSchema(scoutSchema(brief)))}`;
 }
 

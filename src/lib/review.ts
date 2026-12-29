@@ -11,18 +11,19 @@ const overlay = z.strictObject({
 }, "Invalid overlay geometry");
 
 export const sentence = z.string().trim().min(1).max(320);
+export const suggestion = z.strictObject({
+  change: z.string().trim().min(1).max(85),
+  why: sentence,
+  how: sentence,
+  overlay,
+});
 export const reviewSchema = z.strictObject({
   observations: z.strictObject({
     subject: sentence, alignment: sentence, framing: sentence,
     balance: sentence, background: sentence, depth: sentence,
     light: sentence, viewpoint: sentence, crop: sentence,
   }),
-  suggestions: z.array(z.strictObject({
-    change: z.string().trim().min(1).max(85),
-    why: sentence,
-    how: sentence,
-    overlay,
-  })).min(1).max(4),
+  suggestions: z.array(suggestion).min(1).max(4),
 });
 
 export type Review = z.infer<typeof reviewSchema>;

@@ -1,66 +1,20 @@
 import Link from "next/link";
-import { useRef, useState, type CSSProperties } from "react";
-import {
-  focalText, gearText, kinds, maxCamera, parseLens, styles, type Brief, type Kind, type Style,
-} from "../lib/brief";
-import type { Area, Scout as Scouting, Shot } from "../lib/scout";
-import { PhotoFrame, PhotoPanel, usePhoto } from "./photo";
+import { useRef, useState } from "react";
+import { gearText, kinds, styles, type Brief, type Kind, type Style } from "../lib/brief";
+import type { Scout as Scouting, Shot } from "../lib/scout";
+import { Areas, BriefForm, capital, ShotSettings, Tag, useGear } from "./notes";
+import { PhotoFrame, PhotoPanel, usePhoto, type Photo } from "./photo";
 import { ConsentForm, useAnalysis } from "./request";
-import { Inspector } from "./ui";
+import { Icon, Inspector } from "./ui";
 
 type Layer = "shots" | "features";
 type Pick = { layer: Layer; index: number };
-type Claim = "observed" | "inferred" | "suggested";
+/** Everything Portrait needs to carry on from a shot. */
+export type Handoff = { photo: Photo; shot: Shot; camera: string; focal: [string, string] };
 const first: Pick = { layer: "shots", index: 0 };
 const singular: Record<Kind, string> = {
   subject: "Subject", background: "Background", texture: "Texture", architecture: "Architecture", light: "Light",
 };
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
-
-function Tag({ claim }: { claim: Claim }) {
-  return <span className={"tag " + claim}>{capital(claim)}</span>;
-}
-
-const size = ({ x1, y1, x2, y2 }: Area) => (x2 - x1) * (y2 - y1);
-
-function Areas({ scouting, pick, onPick }: { scouting: Scouting; pick: Pick; onPick: (pick: Pick) => void }) {
-  const items = pick.layer === "shots"
-    ? scouting.shots.map(shot => ({ name: "Shot idea: " + shot.title, area: shot.area }))
-    : scouting.features.map(feature => ({ name: "Scene detail: " + feature.label, area: feature.area }));
-  return <div className={"areas " + pick.layer} role="group" aria-label="Areas on the photo">
-    {items.map(({ name, area }, index) => {
-      // Smaller areas sit above larger ones so each stays selectable.
-      const rank = items.filter((other, i) => size(other.area) > size(area) || (size(other.area) === size(area) && i < index)).length;
-      const style: CSSProperties = {
-        left: area.x1 * 100 + "%", top: area.y1 * 100 + "%",
-        width: (area.x2 - area.x1) * 100 + "%", height: (area.y2 - area.y1) * 100 + "%", zIndex: rank,
-      };
-      // Keep the number from covering an area smaller than itself.
-      const tiny = area.x2 - area.x1 < 0.1 || area.y2 - area.y1 < 0.1;
-      return <button key={index} style={style} className={tiny ? (area.y1 < 0.1 ? "tiny low" : "tiny") : undefined} aria-label={`${index + 1}. ${name}`} title={name}
-        aria-pressed={pick.index === index} onClick={() => onPick({ layer: pick.layer, index })}>
-        <span>{index + 1}</span>
-      </button>;
-    })}
-  </div>;
-}
-
-function ShotSettings({ shot, brief }: { shot: Shot; brief: Brief }) {
-  const { settings } = shot;
-  if (!settings) return <p className="fine">Add a camera or lens to your brief for starting settings.</p>;
-  return <div className="settings">
-    <h4>Starting settings <span>for {gearText(brief)}</span></h4>
-    <dl>
-      {brief.lens && <div><dt>Focal length</dt><dd>{settings.focal ? focalText(settings.focal) : "No match in your range"}</dd></div>}
-      <div><dt>Aperture</dt><dd>{settings.aperture}</dd></div>
-      <div><dt>Shutter</dt><dd>{settings.shutter}</dd></div>
-      <div><dt>ISO</dt><dd>{settings.iso}</dd></div>
-    </dl>
-    <p>{settings.reason}</p>
-    <p className="fine">Not metered from the photo. Take a test frame and adjust to your meter and lens limits.</p>
-  </div>;
-}
-
 const directions = {
   position: "Camera position",
   angle: "Shooting angle",
@@ -69,13 +23,14 @@ const directions = {
   light: "Lighting",
 } as const;
 
-function ShotNotes({ shot, scouting, brief, onPick }: {
-  shot: Shot; scouting: Scouting; brief: Brief; onPick: (pick: Pick) => void;
+function ShotNotes({ shot, scouting, brief, onPick, onPortrait }: {
+  shot: Shot; scouting: Scouting; brief: Brief; onPick: (pick: Pick) => void; onPortrait: (shot: Shot) => void;
 }) {
   return <>
     <p className="kicker"><Tag claim="suggested" /> {capital(shot.style)}</p>
     <h3>{shot.title}</h3>
     <p>{shot.idea}</p>
+    {shot.style === "portrait" && <button className="edit-link" onClick={() => onPortrait(shot)}>Plan poses for this shot<Icon name="arrow" size={16}/></button>}
     <dl className="directions">{(Object.keys(directions) as (keyof typeof directions)[]).map(key =>
       <div key={key}><dt>{directions[key]}</dt><dd>{shot[key]}</dd></div>
     )}</dl>
@@ -88,13 +43,13 @@ function ShotNotes({ shot, scouting, brief, onPick }: {
       </div>
     </div>
     <p><Tag claim="inferred" /> {shot.verify}</p>
-    <ShotSettings shot={shot} brief={brief} />
+    <ShotSettings settings={shot.settings} gear={brief} />
   </>;
 }
 
-function ScoutNotes({ scouting, brief, pick, onPick, visible, onShow }: {
+function ScoutNotes({ scouting, brief, pick, onPick, visible, onShow, onPortrait }: {
   scouting: Scouting; brief: Brief; pick: Pick; onPick: (pick: Pick) => void;
-  visible: boolean; onShow: (visible: boolean) => void;
+  visible: boolean; onShow: (visible: boolean) => void; onPortrait: (shot: Shot) => void;
 }) {
   const { shots, features } = scouting;
   const feature = features[pick.index];
@@ -115,7 +70,7 @@ function ScoutNotes({ scouting, brief, pick, onPick, visible, onShow }: {
     </div>
     <div aria-live="polite">
       {pick.layer === "shots"
-        ? <ShotNotes shot={shots[pick.index]} scouting={scouting} brief={brief} onPick={onPick} />
+        ? <ShotNotes shot={shots[pick.index]} scouting={scouting} brief={brief} onPick={onPick} onPortrait={onPortrait} />
         : <>
           <p className="kicker">{singular[feature.kind]}</p>
           <h3>{feature.label}</h3>
@@ -145,47 +100,12 @@ function SceneSummary({ scouting, brief, onAgain }: { scouting: Scouting; brief:
   </section>;
 }
 
-function BriefForm({ chosen, onChoose, camera, onCamera, focal, onFocal, invalid }: {
-  chosen: Style[]; onChoose: (styles: Style[]) => void;
-  camera: string; onCamera: (camera: string) => void;
-  focal: [string, string]; onFocal: (focal: [string, string]) => void; invalid: boolean;
-}) {
-  const error = invalid ? { "aria-invalid": true, "aria-describedby": "lens-error" } : {};
-  return <div className="brief">
-    <fieldset>
-      <legend>Photography style</legend>
-      <div className="guide-set">{styles.map(style =>
-        <button type="button" key={style} aria-pressed={chosen.includes(style)}
-          onClick={() => onChoose(chosen.includes(style) ? chosen.filter(s => s !== style) : [...chosen, style])}>
-          {capital(style)}
-        </button>)}
-      </div>
-      <p className="fine">Choose any that interest you, or none for a mix.</p>
-    </fieldset>
-    <label className="field">Camera body <span>Optional</span>
-      <input value={camera} maxLength={maxCamera} autoComplete="off" placeholder="Fujifilm X-T5" onChange={e => onCamera(e.target.value)} />
-    </label>
-    <fieldset>
-      <legend>Lens focal range in mm <span>Optional</span></legend>
-      <div className="focal">
-        <input aria-label="Shortest focal length in mm" inputMode="decimal" autoComplete="off" maxLength={8} placeholder="24" value={focal[0]} {...error} onChange={e => onFocal([e.target.value, focal[1]])} />
-        <span aria-hidden="true">–</span>
-        <input aria-label="Longest focal length in mm" inputMode="decimal" autoComplete="off" maxLength={8} placeholder="70" value={focal[1]} {...error} onChange={e => onFocal([focal[0], e.target.value])} />
-      </div>
-      {invalid
-        ? <p id="lens-error" className="fine" role="alert">Enter 1 to 2000 mm, shortest first.</p>
-        : <p className="fine">For a prime, fill in one box.</p>}
-    </fieldset>
-  </div>;
-}
-
-export function Scout({ provider }: { provider: string | null }) {
+export function Scout({ provider, onPortrait }: { provider: string | null; onPortrait: (handoff: Handoff) => void }) {
   const request = useAnalysis<Scouting>(provider, "/api/scout", 90_000);
   const { result, status } = request;
   const preview = useRef<HTMLImageElement>(null);
   const [chosen, setChosen] = useState<Style[]>([]);
-  const [camera, setCamera] = useState("");
-  const [focal, setFocal] = useState<[string, string]>(["", ""]);
+  const fields = useGear();
   const [pick, setPick] = useState(first);
   const [visible, show] = useState(true);
 
@@ -201,25 +121,27 @@ export function Scout({ provider }: { provider: string | null }) {
   const source = usePhoto(reset, reset);
 
   // The form is hidden while a request runs and while results show, so this always matches what was sent.
-  const lens = parseLens(...focal);
-  const brief: Brief = { styles: chosen, camera: camera.trim() || null, lens: lens === "invalid" ? null : lens };
+  const brief: Brief = { styles: chosen, ...fields.gear };
 
   function send() {
     void request.send(preview.current, { "X-Frame-Brief": encodeURIComponent(JSON.stringify(brief)) });
   }
 
-  const form = <BriefForm chosen={chosen} onChoose={setChosen} camera={camera} onCamera={setCamera}
-    focal={focal} onFocal={setFocal} invalid={lens === "invalid"} />;
+  const areas = !result ? [] : pick.layer === "shots"
+    ? result.shots.map(shot => ({ name: "Shot idea: " + shot.title, area: shot.area }))
+    : result.features.map(feature => ({ name: "Scene detail: " + feature.label, area: feature.area }));
+  const form = <BriefForm legend="Photography style" styles={styles} chosen={chosen} onChoose={setChosen} fields={fields} />;
   const unavailable = <p className="unavailable">AI scouting is unavailable on this server. Your photo stays on this device. <Link href="/">Try local composition</Link></p>;
   return <div className={source.photo ? "workspace" : "landing"}>
-    <PhotoPanel source={source} scout label="Location photo and shot ideas"
+    <PhotoPanel source={source} intro="scout" label="Location photo and shot ideas"
       onboarding={provider ? <details className="prepare"><summary>Set style and gear</summary>{form}</details> : unavailable}
       frame={source.photo && <PhotoFrame photo={source.photo} ref={preview} id="scout-photo" alt="Your surroundings">
-        {result && visible && <Areas scouting={result} pick={pick} onPick={choose} />}
+        {result && visible && <Areas items={areas} layer={pick.layer} selected={pick.index} onSelect={index => choose({ ...pick, index })} />}
       </PhotoFrame>} />
     {source.photo && <Inspector key={source.photo.url} title={result ? "Location notes" : "Scouting brief"}>
       {!provider ? unavailable : result ? <>
-        <ScoutNotes scouting={result} brief={brief} pick={pick} onPick={choose} visible={visible} onShow={show} />
+        <ScoutNotes scouting={result} brief={brief} pick={pick} onPick={choose} visible={visible} onShow={show}
+          onPortrait={shot => onPortrait({ photo: source.photo!, shot, camera: fields.camera, focal: fields.focal })} />
         <SceneSummary scouting={result} brief={brief} onAgain={reset} />
       </>
       : status === "busy" ? <section className="vision">
@@ -228,7 +150,7 @@ export function Scout({ provider }: { provider: string | null }) {
       </section> : <>
         {form}
         <section className="vision">
-          <ConsentForm request={request} agreement="I agree to send this photo and brief for one AI scout." action="Scout this location" disabled={lens === "invalid"} onSend={send}
+          <ConsentForm request={request} agreement="I agree to send this photo and brief for one AI scout." action="Scout this location" disabled={fields.invalid} onSend={send}
             failure="Scouting failed. Your brief is saved. Check consent to try again.">
             Frame sends a resized JPEG without original metadata, plus this brief, through this server to <strong>{provider}</strong>. Frame keeps no copy. Provider retention policies apply.
           </ConsentForm>
