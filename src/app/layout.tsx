@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./vision.css";
 import "./studio.css";
+import "./scout.css";
 
 export const metadata: Metadata = {
   title: "Frame — Composition assistant",

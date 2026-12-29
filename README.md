@@ -1,6 +1,6 @@
 # Frame
 
-Frame is a single-photo composition assistant built with Next.js, React and TypeScript. Milestone 3 adds an interactive composition studio. Local feedback, editing and export work without a model or API key. A vision model can optionally suggest crops and explain them.
+Frame is a photography assistant built with Next.js, React and TypeScript. It has two workspaces. **Composition** reviews one photo and lets you edit its crop. **Scout** looks at a photo of your surroundings and suggests shots you could make there. Local feedback, editing and export work without a model or API key. AI reviews and scouting need a vision model.
 
 ## Run locally
 
@@ -26,11 +26,34 @@ Select **Open studio** beside the photo. The editor starts with the selected AI 
 
 Returning to the review keeps your edits in memory. Replacing or removing the photo, refreshing, or closing the page clears them. The studio never uploads edits or modifies the source file.
 
-## Enable AI review
+## Location scout
+
+Open **Scout** in the header, or go to `/scout`. Scouting requires the AI setup below.
+
+1. Add a photo of your surroundings.
+2. Choose any of portrait, street, landscape and architecture. Leave them all off for a mix.
+3. Optionally enter your camera body and lens focal range in mm. Fill in one box for a prime.
+4. Give consent and select **Scout this location**.
+
+You get two to eight visible scene details and three to five distinct shot ideas. Each idea covers camera position, shooting angle, subject placement, framing and lighting, and names the scene details it builds on. Select a numbered area on the photo, or its button below, to read about it. **Shot ideas** and **Scene details** switch between the two sets of areas. **Hide areas** clears the photo.
+
+Labels show how far to trust each statement:
+
+- **Observed** describes what the model reports seeing in the photo.
+- **Inferred** interprets that evidence, or names something to check on location.
+- **Suggested** is creative advice.
+
+The scene read also lists what the photo cannot show. These labels come from the model, so an observation can still be wrong.
+
+Camera settings appear only when you enter a camera or lens. They are starting points, not readings from the photo. Focal lengths refer to the marking on your lens, and Frame withholds any that fall outside the range you entered.
+
+To change your brief, select **Change brief and scout again**. This clears the current results and needs fresh consent. Switching between Composition and Scout keeps both photos, results and unsaved edits. Refreshing or closing the page clears them.
+
+## Enable AI features
 
 1. Copy `.env.example` to `.env.local` in the project root. For PowerShell, run `Copy-Item .env.example .env.local`.
 2. Set the server variables below and restart Next.js. On a deployed server, use the host's secret settings. Keep credentials out of version control and never prefix them with `NEXT_PUBLIC_`.
-3. Choose a photo, check the provider host shown in the review panel, give consent and select **Send for AI review**. A retry or another photo requires fresh consent.
+3. Choose a photo, check the provider host shown in the panel, give consent and send it. A retry or another photo requires fresh consent.
 
 | Variable | Purpose |
 | --- | --- |
@@ -49,10 +72,11 @@ Select a numbered suggestion below the photo for the change, reasoning and shoot
 ## Privacy and fallback
 
 - Selecting a file runs local analysis only. The browser downsamples the image, composites transparency over gray and measures luminance gradients and tonal extremes. Contrast can differ from the intended subject. Tonal extremes alone cannot establish RAW clipping.
-- After consent, the browser sends a newly encoded JPEG up to 1536 pixels on the longest edge and 3 MiB to `POST /api/review`. It omits the filename and original metadata. Visible identifying details remain. The server checks the consent and provider headers, bounds the body, decodes and re-encodes it with Sharp, then requests a review.
-- Frame keeps photos in memory, writes no photo files or database records, and disables HTTP caching for review requests and responses. Removing or replacing a photo revokes its object URL and cancels pending review work. Cancellation cannot recall a photo already sent. Check provider retention and pricing before use.
+- After consent, the browser sends a newly encoded JPEG up to 1536 pixels on the longest edge and 3 MiB to `POST /api/review` or `POST /api/scout`. Both use the same checks. Scouting also sends your styles, camera and focal range in the `X-Frame-Brief` header, and the server forwards them to the provider. It omits the filename and original metadata. Visible identifying details remain. The server checks the consent and provider headers, bounds the body, decodes and re-encodes it with Sharp, then requests a review.
+- Frame keeps photos in memory, writes no photo files or database records, and disables HTTP caching for AI requests and responses. Removing or replacing a photo revokes its object URL and cancels its pending AI request. Cancellation cannot recall a photo already sent. Check provider retention and pricing before use.
 - Zod validates the required observations, one to four recommendations and normalized geometry. Missing configuration, timeouts, refusals, malformed output and provider errors leave local analysis available.
-- Before public deployment, restrict access and rate-limit the review endpoint to control usage and costs. Consent headers do not authenticate callers. Disable request body logging and disk buffering in any hosting proxies.
+- Scout responses fail validation if a shot cites an unlisted scene detail, repeats another title, ignores the chosen styles or has an unusable area. Numeric distances and light readings such as "3 m" or "5600K" are also rejected, because one photo cannot support them. These checks cannot prove that a description matches the photo.
+- Before public deployment, restrict access and rate-limit both AI endpoints to control usage and costs. Consent headers do not authenticate callers. Disable request body and `X-Frame-Brief` logging and disk buffering in any hosting proxies.
 
 ## Checks
 
@@ -63,6 +87,8 @@ npm run typecheck
 npm run build
 ```
 
-The tests use synthetic images and a mocked provider. They cover local analysis, consent, response validation, normalized crop geometry, aspect locks, rotation and straightening. They require no credentials or external photo transfers.
+The tests use synthetic images and a mocked provider. They cover local analysis, consent, review and scout validation, gear limits, normalized crop geometry, aspect locks, rotation and straightening. They require no credentials or external photo transfers.
 
 For a manual check, try an off-center crop on both portrait and landscape images. Compare the same selection at narrow and wide widths. Drag a corner, straighten, undo, then export and check the PNG dimensions against the preview. Replace the photo and confirm that annotations and editing history clear and no review is sent automatically.
+
+To check Scout, use a real location photo with a configured provider. Compare each **Observed** statement with the photo, select overlapping areas at phone and desktop widths, and scout once with a lens and once without.

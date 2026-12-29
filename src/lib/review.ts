@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const coordinate = z.number().min(0).max(1);
+export const coordinate = z.number().min(0).max(1);
 const overlay = z.strictObject({
   kind: z.enum(["region", "line", "crop"]),
   x1: coordinate, y1: coordinate, x2: coordinate, y2: coordinate,
@@ -10,7 +10,7 @@ const overlay = z.strictObject({
   return kind !== "crop" || (x2 - x1) * (y2 - y1) < 1;
 }, "Invalid overlay geometry");
 
-const sentence = z.string().trim().min(1).max(320);
+export const sentence = z.string().trim().min(1).max(320);
 export const reviewSchema = z.strictObject({
   observations: z.strictObject({
     subject: sentence, alignment: sentence, framing: sentence,
